@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Circle of Care — Garden of Growth</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #FDFAF4;
+      --green-dark: #1D6B48;
+      --green-mid: #2E9E6F;
+      --green-light: #5DCAA5;
+      --green-pale: #C0DD97;
+      --soil-dark: #412402;
+      --soil-mid: #633806;
+      --soil-light: #97603A;
+      --sky-day: #D0E8F8;
+      --sky-dusk: #F5CFAE;
+      --sky-winter: #E3EAF0;
+      --sun-color: #FAC775;
+      --text-primary: #1a1a1a;
+      --text-secondary: #666;
+      --border: rgba(0,0,0,0.1);
+      --white: #ffffff;
+      --card-bg: #f4f1ea;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--cream);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    .app-header {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .app-title { font-size: 18px; font-weight: 700; color: var(--green-dark); }
+    .app-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── TIMELINE STRIP ── */
+    .timeline-strip {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .timeline-strip::-webkit-scrollbar { display: none; }
+
+    .tl-dot {
+      flex: 1;
+      min-width: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .tl-dot:hover { transform: translateY(-2px); }
+    .tl-bar {
+      height: 6px;
+      width: 100%;
+      border-radius: 3px;
+      background: #e0ddd6;
+      transition: background 0.4s;
+    }
+    .tl-dot.past .tl-bar { background: var(--green-pale); }
+    .tl-dot.active .tl-bar { background: var(--green-mid); }
+    .tl-label {
+      font-size: 9px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      display: none;
+    }
+    .tl-dot.active .tl-label { display: block; color: var(--green-dark); font-weight: 600; }
+
+    /* ── GARDEN SCENE ── */
+    .garden-scene {
+      position: relative;
+      height: 320px;
+      overflow: hidden;
+      transition: background 1.2s;
+    }
+
+    .scene-sky {
+      position: absolute;
+      inset: 0;
+      transition: background 1.2s;
+    }
+
+    .scene-sun {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--sun-color);
+      transition: all 1.2s;
+      box-shadow: 0 0 0 8px rgba(250,199,117,0.15);
+    }
+
+    .scene-cloud {
+      position: absolute;
+      background: rgba(255,255,255,0.75);
+      border-radius: 50px;
+      transition: opacity 1s;
+    }
+
+    .scene-hills {
+      position: absolute;
+      bottom: 70px;
+      left: 0; right: 0;
+      height: 90px;
+    }
+
+    .scene-ground {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 75px;
+      background: linear-gradient(180deg, #7EC843 0%, #4A9B1F 40%, #2E7010 100%);
+    }
+
+    .scene-soil {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 28px;
+      background: linear-gradient(180deg, var(--soil-mid), var(--soil-dark));
+    }
+
+    .plants-row {
+      position: absolute;
+      bottom: 26px;
+      left: 0; right: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      padding: 0 20px;
+    }
+
+    .plant-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+      position: relative;
+    }
+    .plant-wrap:hover { transform: translateY(-6px) scale(1.05); }
+
+    .plant-label {
+      font-size: 9px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.88);
+      color: var(--text-primary);
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      border: 0.5px solid rgba(0,0,0,0.08);
+      max-width: 58px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .event-badge {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 220px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .event-badge .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .season-badge {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      background: rgba(255,255,255,0.85);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* ── DESCRIPTION BAR ── */
+    .desc-bar {
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .desc-month-tag {
+      background: var(--green-dark);
+      color: white;
+      border-radius: 20px;
+      padding: 3px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .desc-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ── CONTROLS ── */
+    .controls-bar {
+      padding: 10px 24px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 12px;
+      font-family: inherit;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--card-bg); }
+    .btn.active { background: var(--green-dark); color: white; border-color: var(--green-dark); }
+    .btn.play { background: var(--green-mid); color: white; border-color: var(--green-mid); }
+    .btn.play:hover { background: var(--green-dark); }
+
+    .month-nav { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .nav-btn {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--white);
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .nav-btn:hover { background: var(--card-bg); }
+    .nav-btn:disabled { opacity: 0.3; cursor: default; }
+    .month-indicator {
+      font-size: 13px;
+      font-weight: 600;
+      min-width: 130px;
+      text-align: center;
+      color: var(--text-primary);
+    }
+
+    /* ── STATS PANEL ── */
+    .stats-panel {
+      padding: 16px 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; }
+    .stat-value { font-size: 26px; font-weight: 700; line-height: 1; }
+    .stat-bar-wrap {
+      margin-top: 8px;
+      height: 4px;
+      background: #e8e5de;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .stat-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s cubic-bezier(.34,1.2,.64,1);
+    }
+    .stat-note { font-size: 10px; color: var(--text-secondary); margin-top: 5px; }
+
+    /* ── MEMBERS DETAIL ── */
+    .members-panel {
+      padding: 0 24px 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .member-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .member-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .member-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .member-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      color: white;
+      flex-shrink: 0;
+    }
+    .member-name { font-size: 13px; font-weight: 600; }
+    .member-archetype { font-size: 10px; color: var(--text-secondary); }
+    .member-stage-bar {
+      height: 3px;
+      background: #e8e5de;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .member-stage-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s;
+    }
+    .member-story { font-size: 11px; color: var(--text-secondary); line-height: 1.5; margin-top: 6px; }
+    .stage-pill {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 1px 7px;
+      margin-top: 5px;
+    }
+
+    /* ── LEGEND ── */
+    .legend {
+      padding: 12px 24px 20px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── TOOLTIP ── */
+    #tooltip {
+      position: fixed;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      max-width: 200px;
+      pointer-events: none;
+      z-index: 100;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      display: none;
+    }
+
+    /* ── FOOTER ── */
+    .app-footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 600px) {
+      .app-header { padding: 10px 14px; }
+      .stats-panel { padding: 12px 14px; }
+      .members-panel { padding: 0 14px 16px; grid-template-columns: 1fr 1fr; }
+      .garden-scene { height: 240px; }
+      .controls-bar { padding: 8px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="root"></div>
+<div id="tooltip"></div>
+
+<script>
+const MONTHS_DATA = [
+  {
+    name: "August", label: "First Days", season: "summer", monthNum: 1,
+    desc: "Orientation week. Your CoC members have just arrived — nervous, curious, a little lost. Seeds are planted. You introduce yourself, share your number, and set a tone of warmth and safety.",
+    event: "Orientation — welcome your CoC", eventColor: "#378ADD",
+    bond: 15, bloom: 10, energy: 82, blooms: 0, struggling: 2,
+    skyTop: "#BDD9F0", skyBot: "#D5EAFA"
+  },
+  {
+    name: "September", label: "Settling In", season: "summer", monthNum: 2,
+    desc: "First classes begin. Members are figuring out routines. A few reach out with questions — about courses, campus, life. You hold your first CoC meetup. It's awkward, but it's warm.",
+    event: "First CoC meetup", eventColor: "#1D9E75",
+    bond: 30, bloom: 25, energy: 76, blooms: 1, struggling: 2,
+    skyTop: "#C5E0F5", skyBot: "#DAEDF8"
+  },
+  {
+    name: "October", label: "Finding Ground", season: "autumn", monthNum: 3,
+    desc: "Midsem pressure builds. One member quietly confides they're feeling overwhelmed. You listen, don't panic, refer them to the right resource. The group starts to feel real.",
+    event: "Midsem — first emotional check-ins", eventColor: "#BA7517",
+    bond: 44, bloom: 40, energy: 65, blooms: 3, struggling: 1,
+    skyTop: "#F0DABC", skyBot: "#F5E5C8"
+  },
+  {
+    name: "November", label: "Roots Deepen", season: "autumn", monthNum: 4,
+    desc: "A few members are thriving; one is quieter than usual. You organise a low-stakes hangout — a chai break, a campus walk. Laughter happens. Trust quietly grows.",
+    event: "Informal hangout — trust is growing", eventColor: "#D4537E",
+    bond: 58, bloom: 55, energy: 70, blooms: 4, struggling: 1,
+    skyTop: "#E8CBA8", skyBot: "#F0D9B5"
+  },
+  {
+    name: "December", label: "Year-End Pause", season: "winter", monthNum: 5,
+    desc: "End-semester exams. Energy is low; stress is high. You send gentle check-in messages. Some members now share their worries freely — a real sign of emotional safety.",
+    event: "End-sem exams — steady presence matters", eventColor: "#534AB7",
+    bond: 62, bloom: 52, energy: 50, blooms: 3, struggling: 2,
+    skyTop: "#D0DCE8", skyBot: "#E0EAF0"
+  },
+  {
+    name: "January", label: "New Semester", season: "winter", monthNum: 6,
+    desc: "Fresh start. Members return with new energy. You reflect together on Semester 1 and set intentions for the months ahead. The foundation is already there.",
+    event: "Semester 2 begins — fresh energy", eventColor: "#378ADD",
+    bond: 68, bloom: 60, energy: 72, blooms: 5, struggling: 1,
+    skyTop: "#C8D8E8", skyBot: "#DCE8F0"
+  },
+  {
+    name: "February", label: "Growing Together", season: "spring", monthNum: 7,
+    desc: "The group has rhythm now. Members support each other without you prompting it. Your collective initiative work begins — a shared project, a shared purpose.",
+    event: "Collective initiative launches", eventColor: "#1D9E75",
+    bond: 75, bloom: 72, energy: 78, blooms: 6, struggling: 1,
+    skyTop: "#C8E8D4", skyBot: "#D8F0DF"
+  },
+  {
+    name: "March", label: "Blooming", season: "spring", monthNum: 8,
+    desc: "Spring energy fills the CoC. Members are finding confidence, taking on responsibilities, even helping batchmates outside the group. The ripple is spreading.",
+    event: "Impact reaching beyond the CoC", eventColor: "#D85A30",
+    bond: 82, bloom: 80, energy: 83, blooms: 7, struggling: 0,
+    skyTop: "#B8E0CA", skyBot: "#CCF0D8"
+  },
+  {
+    name: "April", label: "Full Colour", season: "spring", monthNum: 9,
+    desc: "The garden is in full bloom. Deep friendships have formed. Your CoC no longer feels like a programme — it feels like community. Mindsets and habits have genuinely shifted.",
+    event: "Community formed — not just a group", eventColor: "#639922",
+    bond: 88, bloom: 87, energy: 86, blooms: 8, struggling: 0,
+    skyTop: "#A8DCC0", skyBot: "#BCEBD0"
+  },
+  {
+    name: "May", label: "Harvest Season", season: "summer", monthNum: 10,
+    desc: "Year-end. Members reflect on their growth. You witness real change — in how they speak, how they hold themselves, how they care for others. You're moved.",
+    event: "Year-end reflection circle", eventColor: "#BA7517",
+    bond: 92, bloom: 90, energy: 81, blooms: 8, struggling: 0,
+    skyTop: "#C8E4A0", skyBot: "#D8F0B0"
+  },
+  {
+    name: "June", label: "Roots Established", season: "summer", monthNum: 11,
+    desc: "Exams done. The group stays connected by choice, not obligation. You've been their Mitr. You've also grown. The garden stands on its own now.",
+    event: "The garden grows on its own now", eventColor: "#1D9E75",
+    bond: 95, bloom: 94, energy: 88, blooms: 9, struggling: 0,
+    skyTop: "#B0E090", skyBot: "#C8F0A8"
+  },
+  {
+    name: "July", label: "Seeds for Others", season: "summer", monthNum: 12,
+    desc: "End of your year as a Mitr. Some members will become Mitrs themselves. You haven't just tended a garden — you've become a gardener. The cycle of care continues.",
+    event: "A new Mitr born from your CoC", eventColor: "#534AB7",
+    bond: 98, bloom: 98, energy: 92, blooms: 9, struggling: 0,
+    skyTop: "#A8DC88", skyBot: "#C0F0A0"
+  }
+];
+
+const MEMBERS = [
+  { name: "Aanya",  initials: "AA", archetype: "Thriving",          color: "#1D9E75" },
+  { name: "Rohan",  initials: "RK", archetype: "Curious Explorer",  color: "#378ADD" },
+  { name: "Priya",  initials: "PS", archetype: "Struggled early",   color: "#D85A30" },
+  { name: "Dev",    initials: "DM", archetype: "Quiet & steady",    color: "#7F77DD" },
+  { name: "Zara",   initials: "ZA", archetype: "Late bloomer",      color: "#D4537E" },
+  { name: "Aarav",  initials: "AG", archetype: "Social anchor",     color: "#639922" },
+  { name: "Meera",  initials: "MN", archetype: "Introspective",     color: "#BA7517" },
+];
+
+const MEMBER_STORIES = {
+  "Thriving": [
+    "Just arrived, taking everything in",
+    "Made her first real friend in the CoC",
+    "Starting to help others feel welcome",
+    "A quiet pillar the group leans on",
+    "Her growth is visible to everyone",
+    "The CoC changed her entire semester",
+    "Encouraging others with her confidence",
+    "Helping a batchmate outside the CoC",
+    "She's become a presence, not just a member",
+    "Reflecting on how far she's come",
+    "Talking about becoming a Mitr next year",
+    "Already mentoring others. The cycle continues."
+  ],
+  "Curious Explorer": [
+    "Full of questions — about everything",
+    "Exploring campus, always curious",
+    "Found his niche in academic deep dives",
+    "Sharing discoveries with the group",
+    "Running a study circle within the CoC",
+    "Helping others prepare for their exams",
+    "Organised a campus event with CoC support",
+    "Connecting CoC members to opportunities",
+    "Emerging as a quiet leader",
+    "Looking back, grateful for the safe space",
+    "Planning to co-create the initiative next year",
+    "Took the seeds and planted his own garden."
+  ],
+  "Struggled early": [
+    "Feeling very homesick and isolated",
+    "Still quiet, but attended the meetup",
+    "Had a breakthrough — found her footing",
+    "Opening up, slowly trusting the space",
+    "Supporting a newer member who's struggling now",
+    "Her resilience is becoming the group's strength",
+    "Leading a check-in circle herself",
+    "Completely transformed since month 1",
+    "The hardest growth is the most visible",
+    "Her story has inspired three others",
+    "Writing about her journey — wants to share it",
+    "She is now the reason someone else will stay."
+  ],
+  "Quiet & steady": [
+    "Observing — not saying much yet",
+    "Slowly trusting the space",
+    "The listener others instinctively lean on",
+    "Deep bonds — few but real",
+    "Anchors the group during exam stress",
+    "His steadiness is a kind of leadership",
+    "Others seek him out before big decisions",
+    "The CoC gave him language for his feelings",
+    "Quietly became indispensable to the group",
+    "Wrote a note to the Mitr — deeply grateful",
+    "Still quiet, but his roots run deep now",
+    "The garden needed him. He didn't know that yet."
+  ],
+  "Late bloomer": [
+    "Seems okay, but quietly overwhelmed",
+    "Not fully present — something's off",
+    "Starting to show up more openly",
+    "A small breakthrough in the November meetup",
+    "Beginning to trust — slowly",
+    "Finally found her voice in the group",
+    "Blooming late, but blooming bright",
+    "Her arrival at full presence shifted the group",
+    "Vibrant, engaged, unrecognisable from month 1",
+    "She said: 'I almost dropped out in October'",
+    "Her story will be told to future CoCs",
+    "Late blooms are the most beautiful. She knows this now."
+  ],
+  "Social anchor": [
+    "Somehow already knows half the batch",
+    "Organising spontaneous CoC hangouts",
+    "Making sure no one feels left out",
+    "The glue the group didn't know it needed",
+    "Checking on the quiet members himself",
+    "Built a WhatsApp culture of celebration",
+    "Organised a heritage walk for the whole CoC",
+    "Still making sure everyone belongs",
+    "He's grown up. More intentional, less just social.",
+    "Now he asks 'how are you really?' not just 'hey'",
+    "The CoC gave him a mirror. He liked what he saw.",
+    "The party starter became the community builder."
+  ],
+  "Introspective": [
+    "Processing everything very quietly",
+    "Shared one deep insight — the group went silent",
+    "Keeps a journal about her CoC experience",
+    "The group's philosopher — asks the hard questions",
+    "Her reflection prompts changed how others think",
+    "Started facilitating the group's reflection circles",
+    "Her words have become shared vocabulary for the CoC",
+    "Deep change — visible in how she holds herself",
+    "Others read her notes to understand themselves",
+    "Asked the Mitr: 'Do you think I've grown?'",
+    "She answered her own question in the same breath.",
+    "The garden is full of her questions. They are gifts."
+  ]
+};
+
+const STAGE_NAMES = ["Seed", "Sprout", "Growing", "Blooming", "In full bloom"];
+const STAGE_COLORS = ["#e0c9b0", "#C0DD97", "#5DCAA5", "#1D9E75", "#1D6B48"];
+
+function getMemberStage(memberIdx, monthIdx) {
+  const a = MEMBERS[memberIdx].archetype;
+  if (a === "Struggled early") {
+    if (monthIdx <= 1) return 0;
+    if (monthIdx <= 3) return 1;
+    if (monthIdx <= 5) return 2;
+    if (monthIdx <= 8) return 3;
+    return 4;
+  }
+  if (a === "Late bloomer") {
+    if (monthIdx <= 3) return 0;
+    if (monthIdx <= 5) return 1;
+    if (monthIdx <= 7) return 2;
+    if (monthIdx <= 9) return 3;
+    return 4;
+  }
+  const p = (monthIdx + 1) / 12;
+  if (p < 0.15) return 0;
+  if (p < 0.30) return 1;
+  if (p < 0.50) return 2;
+  if (p < 0.72) return 3;
+  return 4;
+}
+
+function plantSVG(stage, color, size) {
+  const s = size || [20, 32, 48, 64, 80][stage];
+  const h = s;
+  const w = [20, 28, 40, 54, 70][stage];
+
+  if (stage === 0) return `<svg width="20" height="20" viewBox="0 0 20 20">
+    <line x1="10" y1="18" x2="10" y2="12" stroke="${'#6B3A2A'}" stroke-width="1.5"/>
+    <ellipse cx="10" cy="10" rx="5" ry="3.5" fill="${color}" opacity="0.65" transform="rotate(-15 10 10)"/>
+  </svg>`;
+
+  if (stage === 1) return `<svg width="28" height="38" viewBox="0 0 28 38">
+    <line x1="14" y1="36" x2="14" y2="20" stroke="#6B3A2A" stroke-width="2"/>
+    <ellipse cx="9" cy="22" rx="7" ry="4" fill="${color}" opacity="0.7" transform="rotate(-25 9 22)"/>
+    <ellipse cx="19" cy="26" rx="7" ry="4" fill="${color}" opacity="0.7" transform="rotate(25 19 26)"/>
+    <ellipse cx="14" cy="18" rx="6" ry="4" fill="${color}" opacity="0.5"/>
+  </svg>`;
+
+  if (stage === 2) return `<svg width="42" height="58" viewBox="0 0 42 58">
+    <line x1="21" y1="56" x2="21" y2="32" stroke="#6B3A2A" stroke-width="2"/>
+    <line x1="21" y1="46" x2="9" y2="36" stroke="#6B3A2A" stroke-width="1.5"/>
+    <line x1="21" y1="40" x2="33" y2="32" stroke="#6B3A2A" stroke-width="1.5"/>
+    <ellipse cx="21" cy="26" rx="14" ry="10" fill="${color}" opacity="0.9"/>
+    <ellipse cx="9" cy="34" rx="9" ry="6" fill="${color}" opacity="0.65"/>
+    <ellipse cx="33" cy="29" rx="9" ry="6" fill="${color}" opacity="0.65"/>
+    <ellipse cx="21" cy="24" rx="6" ry="5" fill="white" opacity="0.2"/>
+  </svg>`;
+
+  if (stage === 3) return `<svg width="56" height="76" viewBox="0 0 56 76">
+    <line x1="28" y1="74" x2="28" y2="40" stroke="#6B3A2A" stroke-width="2.5"/>
+    <line x1="28" y1="60" x2="12" y2="46" stroke="#6B3A2A" stroke-width="2"/>
+    <line x1="28" y1="52" x2="44" y2="40" stroke="#6B3A2A" stroke-width="2"/>
+    <ellipse cx="28" cy="30" rx="20" ry="16" fill="${color}" opacity="0.95"/>
+    <ellipse cx="12" cy="44" rx="12" ry="9" fill="${color}" opacity="0.72"/>
+    <ellipse cx="44" cy="37" rx="12" ry="9" fill="${color}" opacity="0.72"/>
+    <ellipse cx="28" cy="27" rx="9" ry="7" fill="white" opacity="0.25"/>
+    <circle cx="32" cy="22" r="4" fill="white" opacity="0.35"/>
+  </svg>`;
+
+  return `<svg width="70" height="90" viewBox="0 0 70 90">
+    <line x1="35" y1="88" x2="35" y2="44" stroke="#6B3A2A" stroke-width="3"/>
+    <line x1="35" y1="70" x2="15" y2="52" stroke="#6B3A2A" stroke-width="2"/>
+    <line x1="35" y1="60" x2="55" y2="46" stroke="#6B3A2A" stroke-width="2"/>
+    <line x1="35" y1="52" x2="18" y2="38" stroke="#6B3A2A" stroke-width="1.5"/>
+    <ellipse cx="35" cy="32" rx="26" ry="20" fill="${color}" opacity="0.97"/>
+    <ellipse cx="14" cy="50" rx="15" ry="11" fill="${color}" opacity="0.75"/>
+    <ellipse cx="56" cy="44" rx="15" ry="11" fill="${color}" opacity="0.75"/>
+    <ellipse cx="18" cy="35" rx="11" ry="8" fill="${color}" opacity="0.6"/>
+    <ellipse cx="35" cy="28" rx="12" ry="9" fill="white" opacity="0.2"/>
+    <circle cx="40" cy="22" r="5" fill="white" opacity="0.4"/>
+    <circle cx="28" cy="26" r="3" fill="white" opacity="0.3"/>
+  </svg>`;
+}
+
+// ──── STATE ────
+let currentMonth = 0;
+let playInterval = null;
+let activeView = 'garden'; // 'garden' | 'members'
+
+// ──── RENDER ────
+function render() {
+  document.getElementById('root').innerHTML = buildHTML();
+  attachEvents();
+}
+
+function buildHTML() {
+  const m = MONTHS_DATA[currentMonth];
+
+  return `
+    ${buildHeader(m)}
+    ${buildTimeline()}
+    ${buildControls(m)}
+    ${buildDescBar(m)}
+    ${buildGardenScene(m)}
+    ${buildStats(m)}
+    ${activeView === 'members' ? buildMembersPanel() : ''}
+    ${buildLegend()}
+    <div class="app-footer">
+      Student Mitr Programme · Circle of Care — Garden of Growth Simulator · 2026–27
+    </div>
+  `;
+}
+
+function buildHeader(m) {
+  return `<div class="app-header">
+    <div>
+      <div class="app-title">Circle of Care — Garden of Growth</div>
+      <div class="app-subtitle">Student Mitr Programme · Year Simulator 2026–27</div>
+    </div>
+  </div>`;
+}
+
+function buildTimeline() {
+  return `<div class="timeline-strip">
+    ${MONTHS_DATA.map((m, i) => `
+      <div class="tl-dot ${i < currentMonth ? 'past' : i === currentMonth ? 'active' : ''}" 
+           onclick="goToMonth(${i})" title="${m.name}">
+        <div class="tl-bar"></div>
+        <div class="tl-label">${m.name.slice(0,3)}</div>
+      </div>`).join('')}
+  </div>`;
+}
+
+function buildControls(m) {
+  return `<div class="controls-bar">
+    <button class="btn play" onclick="togglePlay()" id="playBtnEl">
+      ${playInterval ? '⏸ Pause' : '▶ Play year'}
+    </button>
+    <button class="btn ${activeView === 'garden' ? 'active' : ''}" onclick="setView('garden')">Garden view</button>
+    <button class="btn ${activeView === 'members' ? 'active' : ''}" onclick="setView('members')">Member stories</button>
+    <div class="month-nav">
+      <button class="nav-btn" onclick="changeMonth(-1)" ${currentMonth === 0 ? 'disabled' : ''}>‹</button>
+      <div class="month-indicator">Month ${currentMonth+1} · ${m.name}</div>
+      <button class="nav-btn" onclick="changeMonth(1)" ${currentMonth === 11 ? 'disabled' : ''}>›</button>
+    </div>
+  </div>`;
+}
+
+function buildDescBar(m) {
+  return `<div class="desc-bar">
+    <div class="desc-month-tag">${m.label}</div>
+    <div class="desc-text">${m.desc}</div>
+  </div>`;
+}
+
+function buildGardenScene(m) {
+  const skyGrad = `linear-gradient(180deg, ${m.skyTop} 0%, ${m.skyBot} 100%)`;
+  const sunSize = m.energy < 55 ? 28 : m.energy > 82 ? 52 : 40;
+  const sunRight = 50 + (currentMonth * 4) % 80;
+  const sunTop = m.season === 'winter' ? 40 : m.season === 'summer' ? 16 : 25;
+  const sunOpacity = m.energy / 100;
+
+  const plants = MEMBERS.map((member, i) => {
+    const stage = getMemberStage(i, currentMonth);
+    const isStr = (member.archetype === "Struggled early" && currentMonth <= 2) ||
+                  (member.archetype === "Late bloomer" && currentMonth <= 3);
+    const col = isStr ? '#E24B4A' : member.color;
+    return `<div class="plant-wrap" 
+                 onmouseenter="showTip(event, ${i})" 
+                 onmouseleave="hideTip()">
+      <div class="plant-label">${member.name}</div>
+      ${plantSVG(stage, col)}
+    </div>`;
+  }).join('');
+
+  return `<div class="garden-scene">
+    <div class="scene-sky" style="background: ${skyGrad};"></div>
+    <div class="scene-sun" style="width:${sunSize}px;height:${sunSize}px;right:${sunRight}px;top:${sunTop}px;opacity:${sunOpacity};"></div>
+    <div class="scene-cloud" style="width:80px;height:20px;top:${m.season==='winter'?50:30}px;left:${80+currentMonth*10}px;opacity:${m.season==='winter'?0.3:0.7};"></div>
+    <div class="scene-cloud" style="width:60px;height:15px;top:${m.season==='winter'?60:45}px;left:${200+currentMonth*5}px;opacity:${m.season==='winter'?0.2:0.5};"></div>
+    <div class="scene-ground"></div>
+    <div class="scene-soil"></div>
+    <div class="plants-row">${plants}</div>
+    <div class="season-badge">${m.season.charAt(0).toUpperCase()+m.season.slice(1)} · ${m.name}</div>
+    <div class="event-badge">
+      <div class="dot" style="background:${m.eventColor};"></div>
+      ${m.event}
+    </div>
+  </div>`;
+}
+
+function buildStats(m) {
+  return `<div class="stats-panel">
+    <div class="stat-card">
+      <div class="stat-label">Group bond</div>
+      <div class="stat-value" style="color:#1D9E75;">${m.bond}%</div>
+      <div class="stat-bar-wrap"><div class="stat-bar" style="width:${m.bond}%;background:#1D9E75;"></div></div>
+      <div class="stat-note">${m.bond < 35 ? 'Still forming' : m.bond < 65 ? 'Deepening steadily' : m.bond < 85 ? 'Strong and real' : 'Unbreakable'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Members thriving</div>
+      <div class="stat-value" style="color:#378ADD;">${m.blooms} / 7</div>
+      <div class="stat-bar-wrap"><div class="stat-bar" style="width:${Math.round(m.blooms/7*100)}%;background:#378ADD;"></div></div>
+      <div class="stat-note">${m.struggling > 0 ? m.struggling + ' still finding footing' : 'All in full bloom'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">CoC energy</div>
+      <div class="stat-value" style="color:#BA7517;">${m.energy}%</div>
+      <div class="stat-bar-wrap"><div class="stat-bar" style="width:${m.energy}%;background:#BA7517;"></div></div>
+      <div class="stat-note">${m.season} energy · Month ${m.monthNum} of 12</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Year progress</div>
+      <div class="stat-value" style="color:#534AB7;">${Math.round((currentMonth+1)/12*100)}%</div>
+      <div class="stat-bar-wrap"><div class="stat-bar" style="width:${Math.round((currentMonth+1)/12*100)}%;background:#534AB7;"></div></div>
+      <div class="stat-note">${12 - currentMonth - 1} month${12-currentMonth-1===1?'':'s'} remaining as Mitr</div>
+    </div>
+  </div>`;
+}
+
+function buildMembersPanel() {
+  return `<div class="members-panel">
+    ${MEMBERS.map((m, i) => {
+      const stage = getMemberStage(i, currentMonth);
+      const story = MEMBER_STORIES[m.archetype]?.[currentMonth] || 'Growing...';
+      const isStr = (m.archetype === "Struggled early" && currentMonth <= 2) ||
+                    (m.archetype === "Late bloomer" && currentMonth <= 3);
+      return `<div class="member-card">
+        <div class="member-card-top">
+          <div class="member-avatar" style="background:${isStr ? '#E24B4A' : m.color};">${m.initials}</div>
+          <div>
+            <div class="member-name">${m.name}</div>
+            <div class="member-archetype">${m.archetype}</div>
+          </div>
+        </div>
+        <div class="member-story">${story}</div>
+        <div class="member-stage-bar">
+          <div class="member-stage-fill" style="width:${(stage+1)/5*100}%;background:${isStr ? '#E24B4A' : m.color};"></div>
+        </div>
+        <span class="stage-pill" style="background:${STAGE_COLORS[stage]}20;color:${STAGE_COLORS[stage]};border:1px solid ${STAGE_COLORS[stage]}40;">
+          ${STAGE_NAMES[stage]}
+        </span>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function buildLegend() {
+  return `<div class="legend">
+    ${STAGE_NAMES.map((n, i) => `
+      <div class="legend-item">
+        <div class="legend-dot" style="background:${STAGE_COLORS[i]};"></div>
+        ${n}
+      </div>`).join('')}
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#E24B4A;"></div>
+      Still finding footing
+    </div>
+  </div>`;
+}
+
+// ──── EVENTS ────
+function attachEvents() {}
+
+function goToMonth(i) {
+  currentMonth = i;
+  render();
+}
+
+function changeMonth(dir) {
+  currentMonth = Math.max(0, Math.min(11, currentMonth + dir));
+  render();
+}
+
+function togglePlay() {
+  if (playInterval) {
+    clearInterval(playInterval);
+    playInterval = null;
+  } else {
+    if (currentMonth === 11) currentMonth = 0;
+    playInterval = setInterval(() => {
+      if (currentMonth >= 11) {
+        clearInterval(playInterval);
+        playInterval = null;
+        render();
+        return;
+      }
+      currentMonth++;
+      render();
+    }, 1800);
+  }
+  render();
+}
+
+function setView(v) {
+  activeView = v;
+  render();
+}
+
+function showTip(e, memberIdx) {
+  const m = MEMBERS[memberIdx];
+  const stage = getMemberStage(memberIdx, currentMonth);
+  const story = MEMBER_STORIES[m.archetype]?.[currentMonth] || 'Growing...';
+  const tip = document.getElementById('tooltip');
+  tip.innerHTML = `<div style="font-weight:600;font-size:13px;color:${m.color};margin-bottom:4px;">${m.name}</div>
+    <div style="font-size:11px;color:#888;margin-bottom:6px;">${m.archetype}</div>
+    <div style="font-size:11px;color:#555;line-height:1.5;">${story}</div>
+    <div style="margin-top:6px;font-size:10px;font-weight:600;color:${STAGE_COLORS[stage]};">${STAGE_NAMES[stage]}</div>`;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 220) + 'px';
+  tip.style.top = Math.max(e.clientY - 80, 8) + 'px';
+}
+
+function hideTip() {
+  document.getElementById('tooltip').style.display = 'none';
+}
+
+render();
+</script>
+</body>
+</html>
